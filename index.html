@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Etx-earn Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0d0d0d; color: #ffffff; overflow-x: hidden; }
+        .text-accent { color: #00bfff; }
+        .bg-accent { background: linear-gradient(135deg, #00bfff, #0080ff); }
+        .input-dark { background-color: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 12px; }
+        .sidebar { position: fixed; top: 0; left: 0; height: 100%; width: 260px; background: #111111; z-index: 50; transition: transform 0.3s ease; border-right: 1px solid #222; }
+        @media (max-width: 767px) { .sidebar { transform: translateX(-100%); } .sidebar.show { transform: translateX(0); } }
+        .nav-link { display: flex; align-items: center; padding: 0.75rem 1rem; margin: 0.25rem 1rem; border-radius: 0.5rem; color: #94a3b8; transition: all 0.2s; cursor: pointer; }
+        .nav-link:hover { background: #222; color: #00bfff; }
+        .nav-link.active { background: #00bfff; color: #000; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 191, 255, 0.3); }
+        .card { background: #1a1a1a; border: 1px solid #282828; border-radius: 1rem; overflow: hidden; }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        #loader { position: fixed; inset: 0; background: #0d0d0d; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#00bfff] mb-4"></div>
+        <p class="text-accent font-bold animate-pulse text-xs uppercase">Verifying Access...</p>
+    </div>
+
+    <div id="app-container" class="hidden min-h-screen flex flex-col md:flex-row">
+        <aside class="sidebar" id="sidebar">
+            <div class="p-6 flex items-center gap-3">
+                <div class="bg-accent p-2 rounded-lg"><i data-lucide="shield-check" class="text-white w-6 h-6"></i></div>
+                <span class="text-xl font-bold text-white">ETX-ADMIN</span>
+            </div>
+            <nav class="mt-4">
+                <div class="nav-link active" onclick="navigateTo('dashboard-page', 'System Overview')"><i data-lucide="pie-chart" class="w-5 h-5 mr-3"></i> Overview</div>
+                <div class="nav-link" onclick="navigateTo('users-page', 'Manage Users')"><i data-lucide="users" class="w-5 h-5 mr-3"></i> Users</div>
+                <div class="nav-link" onclick="navigateTo('withdrawals-page', 'Withdrawal Requests')"><i data-lucide="wallet" class="w-5 h-5 mr-3"></i> Withdrawals</div>
+                <div class="nav-link" onclick="navigateTo('notifications-page', 'Push Notifications')"><i data-lucide="send" class="w-5 h-5 mr-3"></i> Notifications</div>
+                <div class="nav-link" onclick="navigateTo('settings-page', 'App Settings')"><i data-lucide="settings" class="w-5 h-5 mr-3"></i> Settings</div>
+            </nav>
+        </aside>
+
+        <main class="flex-1 md:ml-[260px] bg-[#0d0d0d]">
+            <header class="md:hidden flex items-center justify-between p-4 bg-[#111] border-b border-gray-800 sticky top-0 z-40">
+                <h2 id="page-title-mobile" class="font-bold text-accent">Dashboard</h2>
+                <button onclick="document.getElementById('sidebar').classList.toggle('show')" class="p-2 bg-gray-800 rounded-lg text-white"><i data-lucide="menu" class="w-6 h-6"></i></button>
+            </header>
+
+            <div class="p-6 lg:p-10 max-w-7xl mx-auto">
+                <header class="hidden md:flex justify-between items-center mb-8">
+                    <div><h1 id="desktop-page-title" class="text-3xl font-bold text-white">System Overview</h1></div>
+                </header>
+
+                <div id="dashboard-page" class="page active">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div class="card p-6 border-l-4 border-l-blue-500">
+                            <p class="text-xs font-bold text-gray-500 uppercase tracking-widest">Total Users</p>
+                            <h3 id="total-users" class="text-4xl font-extrabold mt-2">0</h3>
+                        </div>
+                        <div class="card p-6 border-l-4 border-l-orange-500">
+                            <p class="text-xs font-bold text-gray-500 uppercase tracking-widest">Pending Withdrawals</p>
+                            <h3 id="pending-withdrawals" class="text-4xl font-extrabold mt-2">0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="users-page" class="page">
+                    <div class="card overflow-x-auto border-gray-800">
+                        <table class="w-full text-left">
+                            <thead class="bg-[#111] border-b border-gray-800">
+                                <tr><th class="p-4 text-gray-400 uppercase text-[10px]">User</th><th class="p-4 text-gray-400 uppercase text-[10px]">Balance</th><th class="p-4 text-gray-400 uppercase text-[10px]">Status</th><th class="p-4 text-gray-400 uppercase text-[10px]">Actions</th></tr>
+                            </thead>
+                            <tbody id="users-table-body" class="divide-y divide-gray-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="withdrawals-page" class="page">
+                    <div class="card overflow-x-auto border-gray-800">
+                        <table class="w-full text-left">
+                            <thead class="bg-[#111] border-b border-gray-800">
+                                <tr><th class="p-4 text-gray-400 uppercase text-[10px]">User</th><th class="p-4 text-gray-400 uppercase text-[10px]">Amount</th><th class="p-4 text-gray-400 uppercase text-[10px]">Method/Detail</th><th class="p-4 text-gray-400 uppercase text-[10px]">Action</th></tr>
+                            </thead>
+                            <tbody id="withdrawals-table-body" class="divide-y divide-gray-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="notifications-page" class="page">
+                    <div class="max-w-xl card p-8 space-y-4">
+                        <h3 class="text-lg font-bold text-accent">Push Notification</h3>
+                        <input type="text" id="notification-title" class="w-full px-4 py-3 input-dark outline-none" placeholder="Title">
+                        <textarea id="notification-message" rows="4" class="w-full px-4 py-3 input-dark outline-none" placeholder="Message..."></textarea>
+                        <button id="send-notification-btn" class="w-full bg-accent text-white font-bold py-3 rounded-xl">Send To All Users</button>
+                    </div>
+                </div>
+
+                <div id="settings-page" class="page">
+                    <div class="max-w-2xl card p-8 space-y-6">
+                        <h3 class="text-xl font-bold border-b border-gray-800 pb-4 text-accent">App Settings</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="text-[10px] text-gray-500 uppercase font-bold">Min. Withdrawal</label>
+                                <input type="number" id="min-withdrawal" class="w-full mt-1 px-4 py-2 input-dark outline-none">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-500 uppercase font-bold">Daily Ad Limit</label>
+                                <input type="number" id="daily-ad-limit" class="w-full mt-1 px-4 py-2 input-dark outline-none">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="text-[10px] text-gray-500 uppercase font-bold">Payment Methods (Comma separated)</label>
+                                <input type="text" id="payment-methods" class="w-full mt-1 px-4 py-2 input-dark outline-none" placeholder="Bkash, Nagad, Rocket">
+                            </div>
+                        </div>
+                        <button id="save-settings-btn" class="bg-accent text-white px-8 py-3 rounded-xl font-bold hover:scale-95 transition">Save Changes</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+        import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, query, where, onSnapshot, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD05uCv6kAEL8t9sIs1-6L4nguJEepCCjI",
+            authDomain: "videoapp-b513d.firebaseapp.com",
+            databaseURL: "https://videoapp-b513d-default-rtdb.firebaseio.com",
+            projectId: "videoapp-b513d",
+            storageBucket: "videoapp-b513d.firebasestorage.app",
+            messagingSenderId: "437853663782",
+            appId: "1:437853663782:web:8c8c2db8942a4fd088ece7"
+        };
+
+        // এই আইডিটি ফিক্সড থাকবে আপনার জন্য
+        const AUTHORIZED_UID = "b4SiOozU9TcM2ibKDUiYSN4X3m62";
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // অটোমেটিক অথ চেক
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                if (user.uid === AUTHORIZED_UID) {
+                    document.getElementById('loader').style.display = 'none';
+                    document.getElementById('app-container').classList.remove('hidden');
+                    initDashboard();
+                } else {
+                    document.body.innerHTML = `<div class="h-screen flex flex-col items-center justify-center bg-black text-red-500 p-10 text-center font-bold">
+                        ACCESS DENIED<br><span class="text-white text-xs mt-4">Your UID: ${user.uid}</span>
+                    </div>`;
+                }
+            } else {
+                signInAnonymously(auth).catch(e => console.error(e));
+            }
+        });
+
+        window.navigateTo = (pageId, title) => {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            document.getElementById('desktop-page-title').textContent = title;
+            document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
+            event.target.closest('.nav-link').classList.add('active');
+            document.getElementById('sidebar').classList.remove('show');
+        };
+
+        function initDashboard() {
+            onSnapshot(collection(db, "users"), s => document.getElementById('total-users').textContent = s.size);
+            onSnapshot(query(collection(db, "withdrawals"), where("status", "==", "pending")), s => 
+                document.getElementById('pending-withdrawals').textContent = s.size);
+
+            onSnapshot(collection(db, "users"), snap => {
+                const body = document.getElementById('users-table-body');
+                body.innerHTML = '';
+                snap.forEach(d => {
+                    const u = d.data();
+                    body.innerHTML += `<tr class="text-sm">
+                        <td class="p-4">${u.name || d.id}</td>
+                        <td class="p-4 font-bold text-accent">${u.balance || 0}</td>
+                        <td class="p-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.isBlocked ? 'text-red-500 bg-red-500/10' : 'text-green-500 bg-green-500/10'}">${u.isBlocked ? 'Blocked' : 'Active'}</span></td>
+                        <td class="p-4 flex gap-3">
+                            <button onclick="window.tBlock('${d.id}', ${u.isBlocked})" class="text-blue-400 text-xs">Block/Unblock</button>
+                            <button onclick="window.delUser('${d.id}')" class="text-red-500 text-xs">Delete</button>
+                        </td>
+                    </tr>`;
+                });
+            });
+
+            onSnapshot(query(collection(db, "withdrawals"), where("status", "==", "pending")), snap => {
+                const body = document.getElementById('withdrawals-table-body');
+                body.innerHTML = snap.empty ? '<tr><td colspan="4" class="p-4 text-center">No requests</td></tr>' : '';
+                snap.forEach(d => {
+                    const w = d.data();
+                    body.innerHTML += `<tr class="text-xs">
+                        <td class="p-4">${w.userName || w.userId}</td>
+                        <td class="p-4 font-bold text-accent">${w.amount}</td>
+                        <td class="p-4"><span class="text-blue-400 font-bold">${w.method}</span><br>${w.paymentDetail || ''}</td>
+                        <td class="p-4 flex gap-2">
+                            <button onclick="window.pWith('${d.id}', 'approved')" class="bg-green-500 text-white px-2 py-1 rounded">✔</button>
+                            <button onclick="window.pWith('${d.id}', 'rejected', '${w.userId}', ${w.amount})" class="bg-red-500 text-white px-2 py-1 rounded">✖</button>
+                        </td>
+                    </tr>`;
+                });
+            });
+
+            // সেটিংস ডেটা রিয়েল টাইম লোড
+            getDoc(doc(db, "config", "main")).then(s => {
+                if(s.exists()){
+                    const d = s.data();
+                    document.getElementById('min-withdrawal').value = d.minWithdrawal || 0;
+                    document.getElementById('daily-ad-limit').value = d.dailyAdLimit || 0;
+                    document.getElementById('payment-methods').value = (d.paymentMethods || []).join(', ');
+                }
+            });
+        }
+
+        window.tBlock = async (id, s) => { if(confirm("Confirm?")) await updateDoc(doc(db, "users", id), {isBlocked: !s}); };
+        window.delUser = async (id) => { if(confirm("Delete?")) await deleteDoc(doc(db, "users", id)); };
+        window.pWith = async (id, s, uid, amt) => {
+            if(confirm(`Mark as ${s}?`)) {
+                if(s === 'rejected' && uid) {
+                    const r = doc(db, "users", uid);
+                    const sn = await getDoc(r);
+                    if(sn.exists()) await updateDoc(r, {balance: (sn.data().balance || 0) + amt});
+                }
+                await updateDoc(doc(db, "withdrawals", id), {status: s});
+            }
+        };
+
+        // সেটিংস সেভ করার ফাংশন (সব ডেটা সহ)
+        document.getElementById('save-settings-btn').onclick = async () => {
+            const data = {
+                minWithdrawal: parseInt(document.getElementById('min-withdrawal').value),
+                dailyAdLimit: parseInt(document.getElementById('daily-ad-limit').value),
+                paymentMethods: document.getElementById('payment-methods').value.split(',').map(m => m.trim())
+            };
+            await setDoc(doc(db, "config", "main"), data, {merge: true});
+            alert("Settings Updated Successfully!");
+        };
+
+        document.getElementById('send-notification-btn').onclick = async () => {
+            const title = document.getElementById('notification-title').value;
+            const message = document.getElementById('notification-message').value;
+            if(title && message) {
+                await addDoc(collection(db, "notifications"), { title, message, createdAt: serverTimestamp() });
+                alert("Sent!");
+            }
+        };
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>ElementById('send-notification-btn').onclick = async () => {
+            const title = document.getElementById('notification-title').value;
+            const message = document.getElementById('notification-message').value;
+            if(!title || !message) return alert("Empty fields!");
+            await addDoc(collection(db, "notifications"), { title, message, createdAt: serverTimestamp() });
+            alert("Sent!");
+        };
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
