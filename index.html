@@ -3,271 +3,1344 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Etx-earn Admin Panel</title>
+    <title>EAR NOVA - Admin</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fdf4ff',
+                            100: '#fae8ff',
+                            500: '#d946ef',
+                            600: '#c026d3',
+                            700: '#a21caf',
+                            800: '#86198f',
+                            900: '#2e1065',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0d0d0d; color: #ffffff; overflow-x: hidden; }
-        .text-accent { color: #00bfff; }
-        .bg-accent { background: linear-gradient(135deg, #00bfff, #0080ff); }
-        .input-dark { background-color: #1a1a1a; border: 1px solid #333; color: #fff; border-radius: 12px; }
-        .sidebar { position: fixed; top: 0; left: 0; height: 100%; width: 260px; background: #111111; z-index: 50; transition: transform 0.3s ease; border-right: 1px solid #222; }
-        @media (max-width: 767px) { .sidebar { transform: translateX(-100%); } .sidebar.show { transform: translateX(0); } }
-        .nav-link { display: flex; align-items: center; padding: 0.75rem 1rem; margin: 0.25rem 1rem; border-radius: 0.5rem; color: #94a3b8; transition: all 0.2s; cursor: pointer; }
-        .nav-link:hover { background: #222; color: #00bfff; }
-        .nav-link.active { background: #00bfff; color: #000; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 191, 255, 0.3); }
-        .card { background: #1a1a1a; border: 1px solid #282828; border-radius: 1rem; overflow: hidden; }
-        .page { display: none; }
-        .page.active { display: block; animation: fadeIn 0.4s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        #loader { position: fixed; inset: 0; background: #0d0d0d; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body>
+<body class="flex flex-col min-h-screen bg-slate-100">
 
-    <div id="loader">
-        <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#00bfff] mb-4"></div>
-        <p class="text-accent font-bold animate-pulse text-xs uppercase">Verifying Access...</p>
+    <!-- ================= ADMIN LOGIN MODAL ================= -->
+    <div id="adminAuthModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 space-y-5 shadow-2xl border border-slate-100">
+            <div class="text-center space-y-1">
+                <div class="w-12 h-12 bg-brand-50 text-brand-700 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                    <i data-lucide="shield-alert" class="w-6 h-6"></i>
+                </div>
+                <h2 class="text-xl font-black text-slate-800">Admin Login</h2>
+                <p class="text-xs text-slate-400">Enter Admin Email & Password</p>
+            </div>
+            <form id="adminLoginForm" class="space-y-3">
+                <input type="email" id="adminEmailInput" value="Rony@gmail.com" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 outline-none focus:border-brand-500 font-bold">
+                <input type="password" id="adminPasswordInput" placeholder="Enter Password" required class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-800 outline-none focus:border-brand-500 font-bold">
+                <button type="submit" class="w-full py-3 bg-brand-700 hover:bg-brand-800 text-white font-bold text-xs rounded-xl shadow-md transition-all uppercase tracking-wider">
+                    Access Dashboard
+                </button>
+            </form>
+        </div>
     </div>
 
-    <div id="app-container" class="hidden min-h-screen flex flex-col md:flex-row">
-        <aside class="sidebar" id="sidebar">
-            <div class="p-6 flex items-center gap-3">
-                <div class="bg-accent p-2 rounded-lg"><i data-lucide="shield-check" class="text-white w-6 h-6"></i></div>
-                <span class="text-xl font-bold text-white">ETX-ADMIN</span>
-            </div>
-            <nav class="mt-4">
-                <div class="nav-link active" onclick="navigateTo('dashboard-page', 'System Overview')"><i data-lucide="pie-chart" class="w-5 h-5 mr-3"></i> Overview</div>
-                <div class="nav-link" onclick="navigateTo('users-page', 'Manage Users')"><i data-lucide="users" class="w-5 h-5 mr-3"></i> Users</div>
-                <div class="nav-link" onclick="navigateTo('withdrawals-page', 'Withdrawal Requests')"><i data-lucide="wallet" class="w-5 h-5 mr-3"></i> Withdrawals</div>
-                <div class="nav-link" onclick="navigateTo('notifications-page', 'Push Notifications')"><i data-lucide="send" class="w-5 h-5 mr-3"></i> Notifications</div>
-                <div class="nav-link" onclick="navigateTo('settings-page', 'App Settings')"><i data-lucide="settings" class="w-5 h-5 mr-3"></i> Settings</div>
-            </nav>
+    <!-- ================= TOP HEADER ================= -->
+    <header class="bg-white px-4 py-3 sticky top-0 z-30 border-b border-slate-200 flex justify-between items-center shadow-sm">
+        <div class="flex items-center gap-2">
+            <button onclick="toggleMobileMenu()" class="p-1.5 bg-slate-100 rounded-xl text-slate-700 md:hidden">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <img src="https://i.postimg.cc/pV6n3xLj/IMG-20261127-234152-598.jpg" alt="EAR NOVA" class="w-8 h-8 rounded-xl object-cover border border-brand-200">
+            <h1 class="text-base font-extrabold text-slate-800 tracking-tight">EAR NOVA Admin</h1>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full border border-emerald-200">Online</span>
+            <button onclick="adminLogout()" class="px-2.5 py-1.5 bg-rose-50 text-rose-600 text-xs font-bold rounded-xl border border-rose-200">Log Out</button>
+        </div>
+    </header>
+
+    <!-- MOBILE DROPDOWN MENU -->
+    <div id="mobileMenuDropdown" class="hidden bg-white border-b border-slate-200 p-3 space-y-2 md:hidden z-20 shadow-lg">
+        <button onclick="switchAdminTab('Dashboard'); toggleMobileMenu();" class="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg">📊 Dashboard Overview</button>
+        <button onclick="switchAdminTab('Tasks'); toggleMobileMenu();" class="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg">➕ Task Generator</button>
+        <button onclick="switchAdminTab('ClaimOrders'); toggleMobileMenu();" class="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg">🔄 Claim Orders (Approve/Reject)</button>
+        <button onclick="switchAdminTab('EarnOrders'); toggleMobileMenu();" class="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg">📥 Earn History (TxID Verify)</button>
+        <button onclick="switchAdminTab('Users'); toggleMobileMenu();" class="w-full text-left px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg">👥 User Management & Blocked Balance</button>
+    </div>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- ================= SIDEBAR NAVIGATION (DESKTOP) ================= -->
+        <aside class="w-64 bg-white border-r border-slate-200 p-4 space-y-2 hidden md:block overflow-y-auto hide-scrollbar">
+            <button onclick="switchAdminTab('Dashboard')" id="sidebarDashboard" class="w-full flex items-center gap-3 px-4 py-3 bg-brand-50 text-brand-700 font-bold text-xs rounded-xl transition-all">
+                <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                <span>Dashboard Overview</span>
+            </button>
+            <button onclick="switchAdminTab('Tasks')" id="sidebarTasks" class="w-full flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-50 font-bold text-xs rounded-xl transition-all">
+                <i data-lucide="list-plus" class="w-4 h-4"></i>
+                <span>Task Generator</span>
+            </button>
+            <button onclick="switchAdminTab('ClaimOrders')" id="sidebarClaimOrders" class="w-full flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-50 font-bold text-xs rounded-xl transition-all">
+                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                <span>Claim Orders (Approve/Reject)</span>
+            </button>
+            <button onclick="switchAdminTab('EarnOrders')" id="sidebarEarnOrders" class="w-full flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-50 font-bold text-xs rounded-xl transition-all">
+                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                <span>Earn History (Verify TxID)</span>
+            </button>
+            <button onclick="switchAdminTab('Users')" id="sidebarUsers" class="w-full flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-50 font-bold text-xs rounded-xl transition-all">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                <span>User Management & Blocked Balance</span>
+            </button>
         </aside>
 
-        <main class="flex-1 md:ml-[260px] bg-[#0d0d0d]">
-            <header class="md:hidden flex items-center justify-between p-4 bg-[#111] border-b border-gray-800 sticky top-0 z-40">
-                <h2 id="page-title-mobile" class="font-bold text-accent">Dashboard</h2>
-                <button onclick="document.getElementById('sidebar').classList.toggle('show')" class="p-2 bg-gray-800 rounded-lg text-white"><i data-lucide="menu" class="w-6 h-6"></i></button>
-            </header>
+        <!-- ================= MAIN CONTENT CONTAINER ================= -->
+        <main class="flex-1 p-4 md:p-6 overflow-y-auto hide-scrollbar space-y-6">
 
-            <div class="p-6 lg:p-10 max-w-7xl mx-auto">
-                <header class="hidden md:flex justify-between items-center mb-8">
-                    <div><h1 id="desktop-page-title" class="text-3xl font-bold text-white">System Overview</h1></div>
-                </header>
+            <!-- TAB 1: DASHBOARD OVERVIEW -->
+            <section id="adminTabDashboard" class="admin-tab space-y-6">
+                <h2 class="text-lg font-black text-slate-800">Platform Statistics</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+                        <p class="text-[11px] text-slate-400 font-bold">Total Users</p>
+                        <p class="text-xl font-black text-slate-800" id="statTotalUsers">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+                        <p class="text-[11px] text-slate-400 font-bold">Total Earn Volume</p>
+                        <p class="text-xl font-black text-brand-700"><span id="statTotalEarn">0.00</span> USDT</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+                        <p class="text-[11px] text-slate-400 font-bold">Pending Claim</p>
+                        <p class="text-xl font-black text-amber-600" id="statPendingClaim">0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1">
+                        <p class="text-[11px] text-slate-400 font-bold">Pending Earn</p>
+                        <p class="text-xl font-black text-amber-600" id="statPendingEarn">0</p>
+                    </div>
+                </div>
+            </section>
 
-                <div id="dashboard-page" class="page active">
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                        <div class="card p-6 border-l-4 border-l-blue-500">
-                            <p class="text-xs font-bold text-gray-500 uppercase tracking-widest">Total Users</p>
-                            <h3 id="total-users" class="text-4xl font-extrabold mt-2">0</h3>
+            <!-- TAB 2: TASK GENERATOR -->
+            <section id="adminTabTasks" class="admin-tab hidden space-y-6">
+                
+                <!-- AUTO BATCH GENERATOR (9 WALLETS AUTO GENERATION) -->
+                <div class="bg-white p-5 rounded-2xl border border-brand-200 shadow-sm space-y-4">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-sm font-black text-slate-800">Auto Batch Task Generator (9 Wallets x 2 Tasks)</h2>
+                            <p class="text-[11px] text-slate-400 font-medium">Generates 18 unique tasks across Tomal, Prem & Shahadat Tonkeeper Wallets</p>
                         </div>
-                        <div class="card p-6 border-l-4 border-l-orange-500">
-                            <p class="text-xs font-bold text-gray-500 uppercase tracking-widest">Pending Withdrawals</p>
-                            <h3 id="pending-withdrawals" class="text-4xl font-extrabold mt-2">0</h3>
+                        <span class="text-[10px] bg-brand-50 text-brand-700 font-bold px-2.5 py-1 rounded-lg border border-brand-200">18 Tasks Batch</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <label class="font-bold text-slate-600 block mb-1">Min Amount (USDT)</label>
+                            <input type="number" id="batchMinAmount" value="10" step="0.1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none font-mono focus:border-brand-500 font-bold">
+                        </div>
+                        <div>
+                            <label class="font-bold text-slate-600 block mb-1">Max Amount (USDT)</label>
+                            <input type="number" id="batchMaxAmount" value="50" step="0.1" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none font-mono focus:border-brand-500 font-bold">
                         </div>
                     </div>
-                </div>
 
-                <div id="users-page" class="page">
-                    <div class="card overflow-x-auto border-gray-800">
-                        <table class="w-full text-left">
-                            <thead class="bg-[#111] border-b border-gray-800">
-                                <tr><th class="p-4 text-gray-400 uppercase text-[10px]">User</th><th class="p-4 text-gray-400 uppercase text-[10px]">Balance</th><th class="p-4 text-gray-400 uppercase text-[10px]">Status</th><th class="p-4 text-gray-400 uppercase text-[10px]">Actions</th></tr>
-                            </thead>
-                            <tbody id="users-table-body" class="divide-y divide-gray-800"></tbody>
-                        </table>
+                    <button onclick="generateBatchAutoTasks()" class="w-full py-3 bg-slate-900 hover:bg-black text-white font-bold rounded-xl shadow-md transition-all uppercase tracking-wider flex items-center justify-center gap-2 text-xs">
+                        <i data-lucide="wand-2" class="w-4 h-4 text-brand-400"></i>
+                        <span>Generate 18 Tasks & Summary</span>
+                    </button>
+
+                    <!-- Summary Output Area -->
+                    <div id="batchSummaryWrapper" class="hidden space-y-2 pt-2 border-t border-slate-100">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-black text-slate-700">Generated Task Summary Tree</span>
+                            <button onclick="copyText(document.getElementById('batchSummaryText').innerText, 'Summary Tree Copied to Clipboard!')" class="px-3 py-1 bg-brand-50 text-brand-700 text-[10px] font-bold rounded-lg border border-brand-200 flex items-center gap-1 hover:bg-brand-100">
+                                <i data-lucide="copy" class="w-3 h-3"></i>
+                                <span>Copy Summary</span>
+                            </button>
+                        </div>
+                        <pre id="batchSummaryText" class="p-3 bg-slate-950 text-emerald-400 font-mono text-[11px] rounded-xl overflow-x-auto leading-relaxed border border-slate-800 max-h-60 overflow-y-auto hide-scrollbar"></pre>
                     </div>
                 </div>
 
-                <div id="withdrawals-page" class="page">
-                    <div class="card overflow-x-auto border-gray-800">
-                        <table class="w-full text-left">
-                            <thead class="bg-[#111] border-b border-gray-800">
-                                <tr><th class="p-4 text-gray-400 uppercase text-[10px]">User</th><th class="p-4 text-gray-400 uppercase text-[10px]">Amount</th><th class="p-4 text-gray-400 uppercase text-[10px]">Method/Detail</th><th class="p-4 text-gray-400 uppercase text-[10px]">Action</th></tr>
-                            </thead>
-                            <tbody id="withdrawals-table-body" class="divide-y divide-gray-800"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div id="notifications-page" class="page">
-                    <div class="max-w-xl card p-8 space-y-4">
-                        <h3 class="text-lg font-bold text-accent">Push Notification</h3>
-                        <input type="text" id="notification-title" class="w-full px-4 py-3 input-dark outline-none" placeholder="Title">
-                        <textarea id="notification-message" rows="4" class="w-full px-4 py-3 input-dark outline-none" placeholder="Message..."></textarea>
-                        <button id="send-notification-btn" class="w-full bg-accent text-white font-bold py-3 rounded-xl">Send To All Users</button>
-                    </div>
-                </div>
-
-                <div id="settings-page" class="page">
-                    <div class="max-w-2xl card p-8 space-y-6">
-                        <h3 class="text-xl font-bold border-b border-gray-800 pb-4 text-accent">App Settings</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Task Generator Form (Manual) -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <h2 class="text-sm font-black text-slate-800">Generate Single Earn Task</h2>
+                        <div class="space-y-3 text-xs">
                             <div>
-                                <label class="text-[10px] text-gray-500 uppercase font-bold">Min. Withdrawal</label>
-                                <input type="number" id="min-withdrawal" class="w-full mt-1 px-4 py-2 input-dark outline-none">
+                                <label class="font-bold text-slate-600 block mb-1">USDT BEP-20 Payment Address</label>
+                                <input type="text" id="adminTaskAddress" placeholder="0x..." class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none font-mono focus:border-brand-500 font-bold">
                             </div>
                             <div>
-                                <label class="text-[10px] text-gray-500 uppercase font-bold">Daily Ad Limit</label>
-                                <input type="number" id="daily-ad-limit" class="w-full mt-1 px-4 py-2 input-dark outline-none">
+                                <label class="font-bold text-slate-600 block mb-1">Task Amount (USDT)</label>
+                                <input type="number" id="adminTaskAmount" step="0.01" placeholder="10.00" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none font-mono focus:border-brand-500 font-bold">
                             </div>
-                            <div class="md:col-span-2">
-                                <label class="text-[10px] text-gray-500 uppercase font-bold">Payment Methods (Comma separated)</label>
-                                <input type="text" id="payment-methods" class="w-full mt-1 px-4 py-2 input-dark outline-none" placeholder="Bkash, Nagad, Rocket">
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Commission / Reward Rate (%)</label>
+                                <input type="text" value="3.00% (Automatic)" disabled class="w-full bg-slate-100 border border-slate-200 rounded-xl p-3 font-bold text-slate-500 cursor-not-allowed">
                             </div>
+                            <button onclick="generateManualTask()" class="w-full py-3 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-xl shadow-md transition-all uppercase tracking-wider">
+                                Publish Task to User App
+                            </button>
                         </div>
-                        <button id="save-settings-btn" class="bg-accent text-white px-8 py-3 rounded-xl font-bold hover:scale-95 transition">Save Changes</button>
+                    </div>
+
+                    <!-- Saved BEP-20 Addresses Manager -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-sm font-black text-slate-800">Saved BEP-20 Addresses (Quick Select)</h2>
+                            <span class="text-[10px] bg-brand-50 text-brand-700 font-bold px-2 py-0.5 rounded-lg border border-brand-100" id="savedAddressCount">0 Saved</span>
+                        </div>
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <label class="font-bold text-slate-600 block mb-1">Add New Address to List</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="newSavedAddressInput" placeholder="0x... (BEP-20 Address)" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3 outline-none font-mono focus:border-brand-500 font-bold">
+                                    <button onclick="saveNewAddress()" class="px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-xl shadow transition-all">Save</button>
+                                </div>
+                            </div>
+                            <div class="space-y-2 max-h-56 overflow-y-auto hide-scrollbar" id="savedAddressesListContainer"></div>
+                        </div>
                     </div>
                 </div>
-            </div>
+
+                <!-- Published / Active Tasks List -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <h2 class="text-sm font-black text-slate-800">Published / Active Tasks List</h2>
+                        <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200">
+                                Total Added: <span id="taskCountTotal" class="font-black text-slate-900">0</span>
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                Available: <span id="taskCountAvailable" class="font-black">0</span>
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 border border-brand-200">
+                                Submitted: <span id="taskCountSubmitted" class="font-black">0</span>
+                            </span>
+                        </div>
+                    </div>
+                    <div id="publishedTasksContainer" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- TAB 3: CLAIM ORDERS MANAGEMENT -->
+            <section id="adminTabClaimOrders" class="admin-tab hidden space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-black text-slate-800">Pending & Processing Claim Orders</h2>
+                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">Manual Review Active</span>
+                </div>
+                <div id="adminClaimOrdersContainer" class="space-y-3"></div>
+            </section>
+
+            <!-- TAB 4: EARN HISTORY & TXID VERIFICATION -->
+            <section id="adminTabEarnOrders" class="admin-tab hidden space-y-4">
+                <h2 class="text-sm font-black text-slate-800">Earn Orders & TxID Verification (From User earnRecords)</h2>
+                <div id="adminEarnOrdersContainer" class="space-y-3"></div>
+            </section>
+
+            <!-- TAB 5: USER MANAGEMENT & BLOCKED BALANCE -->
+            <section id="adminTabUsers" class="admin-tab hidden space-y-4">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <h2 class="text-sm font-black text-slate-800">Registered Users & Blocked Balance Management</h2>
+                    
+                    <!-- Search Input Box by Referral Code -->
+                    <div class="relative w-full sm:w-72">
+                        <input type="text" id="userSearchInput" oninput="filterUserListByRefCode()" placeholder="Search by Ref Code / Phone..." class="w-full bg-white border border-slate-200 rounded-xl py-2 pl-9 pr-3 text-xs font-bold outline-none focus:border-brand-500 shadow-sm uppercase font-mono">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                    </div>
+                </div>
+
+                <div id="adminUsersListContainer" class="space-y-3"></div>
+            </section>
+
         </main>
     </div>
 
+    <!-- ================= USER DETAILS MODAL ================= -->
+    <div id="userDetailsModal" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-2xl rounded-3xl p-5 sm:p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto hide-scrollbar">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 bg-brand-50 text-brand-700 rounded-xl">
+                        <i data-lucide="user-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-black text-slate-800" id="modalUserPhone">User Details</h3>
+                        <p class="text-[10px] text-slate-400 font-mono" id="modalUserUid">UID: -</p>
+                    </div>
+                </div>
+                <button onclick="closeUserDetailsModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <p class="text-slate-400 font-semibold text-[10px]">Total Tasks Done</p>
+                    <p class="text-sm font-extrabold text-slate-800 mt-0.5" id="modalTotalTasks">0</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <p class="text-slate-400 font-semibold text-[10px]">Total Earn Volume</p>
+                    <p class="text-sm font-extrabold text-brand-700 mt-0.5" id="modalTotalEarn">0.00 USDT</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <p class="text-slate-400 font-semibold text-[10px]">Total Claim Volume</p>
+                    <p class="text-sm font-extrabold text-amber-600 mt-0.5" id="modalTotalClaim">0.00 USDT</p>
+                </div>
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <p class="text-slate-400 font-semibold text-[10px]">Referrals Count</p>
+                    <p class="text-sm font-extrabold text-blue-600 mt-0.5" id="modalTotalReferrals">0</p>
+                </div>
+            </div>
+
+            <div class="space-y-2 border-t border-slate-100 pt-3">
+                <div class="flex justify-between items-center">
+                    <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4 text-brand-600"></i>
+                        <span>Referrals List</span>
+                    </h4>
+                    <span class="text-[11px] font-mono font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-lg border border-brand-100" id="modalUserRefCode">Ref Code: -</span>
+                </div>
+                <div id="modalReferralsContainer" class="space-y-1.5 max-h-40 overflow-y-auto hide-scrollbar"></div>
+            </div>
+
+            <div class="space-y-3 border-t border-slate-100 pt-3">
+                <h4 class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <i data-lucide="receipt" class="w-4 h-4 text-brand-600"></i>
+                    <span>User Order History (Earn & Claim)</span>
+                </h4>
+                <div id="modalOrdersContainer" class="space-y-2 max-h-56 overflow-y-auto hide-scrollbar"></div>
+            </div>
+
+            <button onclick="closeUserDetailsModal()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl shadow-md transition-all">
+                Close Details
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= FIREBASE & ADMIN SCRIPT ================= -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
-        import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
-        import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc, query, where, onSnapshot, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getDatabase, ref, get, set, remove, update, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
         const firebaseConfig = {
-            apiKey: "AIzaSyD05uCv6kAEL8t9sIs1-6L4nguJEepCCjI",
-            authDomain: "videoapp-b513d.firebaseapp.com",
-            databaseURL: "https://videoapp-b513d-default-rtdb.firebaseio.com",
-            projectId: "videoapp-b513d",
-            storageBucket: "videoapp-b513d.firebasestorage.app",
-            messagingSenderId: "437853663782",
-            appId: "1:437853663782:web:8c8c2db8942a4fd088ece7"
+            apiKey: "AIzaSyD_yrp5M82hrbMDq1zI6snLZyMYurbKZsA",
+            authDomain: "ear-ab0d8.firebaseapp.com",
+            projectId: "ear-ab0d8",
+            storageBucket: "ear-ab0d8.firebasestorage.app",
+            messagingSenderId: "306886892067",
+            appId: "1:306886892067:web:887c83c178b6d62763af96",
+            measurementId: "G-WL9VK78MLQ"
         };
 
-        // এই আইডিটি ফিক্সড থাকবে আপনার জন্য
-        const AUTHORIZED_UID = "b4SiOozU9TcM2ibKDUiYSN4X3m62";
-        
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        const db = getFirestore(app);
+        const db = getDatabase(app);
 
-        // অটোমেটিক অথ চেক
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                if (user.uid === AUTHORIZED_UID) {
-                    document.getElementById('loader').style.display = 'none';
-                    document.getElementById('app-container').classList.remove('hidden');
-                    initDashboard();
-                } else {
-                    document.body.innerHTML = `<div class="h-screen flex flex-col items-center justify-center bg-black text-red-500 p-10 text-center font-bold">
-                        ACCESS DENIED<br><span class="text-white text-xs mt-4">Your UID: ${user.uid}</span>
-                    </div>`;
+        const ADMIN_UID = "PhMoB2hWNmSkdoqdPQHPFTsxNEn2";
+
+        function ensureAdminAuthorized() {
+            if (!auth.currentUser || auth.currentUser.uid !== ADMIN_UID) {
+                alert("Unauthorized action! Admin access required.");
+                return false;
+            }
+            return true;
+        }
+
+        window.adminData = {
+            users: {},
+            globalClaimed: {},
+            savedAddresses: [],
+            publishedTasks: {},
+            lockedClaimOrders: {}
+        };
+
+        let isDashboardInitialized = false;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+
+        window.toggleMobileMenu = function() {
+            const menu = document.getElementById('mobileMenuDropdown');
+            menu.classList.toggle('hidden');
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user && user.uid === ADMIN_UID) {
+                document.getElementById('adminAuthModal').classList.add('hidden');
+                if (!isDashboardInitialized) {
+                    isDashboardInitialized = true;
+                    initAdminDashboard();
                 }
             } else {
-                signInAnonymously(auth).catch(e => console.error(e));
+                document.getElementById('adminAuthModal').classList.remove('hidden');
+                lucide.createIcons();
             }
         });
 
-        window.navigateTo = (pageId, title) => {
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            document.getElementById(pageId).classList.add('active');
-            document.getElementById('desktop-page-title').textContent = title;
-            document.querySelectorAll('.nav-link').forEach(n => n.classList.remove('active'));
-            event.target.closest('.nav-link').classList.add('active');
-            document.getElementById('sidebar').classList.remove('show');
+        document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('adminEmailInput').value.trim();
+            const pass = document.getElementById('adminPasswordInput').value.trim();
+
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, pass);
+                const user = userCredential.user;
+
+                if (user.uid === ADMIN_UID) {
+                    document.getElementById('adminAuthModal').classList.add('hidden');
+                    if (!isDashboardInitialized) {
+                        isDashboardInitialized = true;
+                        initAdminDashboard();
+                    }
+                } else {
+                    alert("Access Denied: This account is not authorized as Admin!");
+                    await signOut(auth);
+                }
+            } catch (error) {
+                alert("Login Failed: " + error.message);
+            }
+        });
+
+        window.adminLogout = async function() {
+            await signOut(auth);
+            location.reload();
         };
 
-        function initDashboard() {
-            onSnapshot(collection(db, "users"), s => document.getElementById('total-users').textContent = s.size);
-            onSnapshot(query(collection(db, "withdrawals"), where("status", "==", "pending")), s => 
-                document.getElementById('pending-withdrawals').textContent = s.size);
+        window.switchAdminTab = function(tabName) {
+            ['Dashboard', 'Tasks', 'ClaimOrders', 'EarnOrders', 'Users'].forEach(t => {
+                document.getElementById(`adminTab${t}`).classList.add('hidden');
+                const btn = document.getElementById(`sidebar${t}`);
+                if (btn) btn.className = "w-full flex items-center gap-3 px-4 py-3 text-slate-600 hover:bg-slate-50 font-bold text-xs rounded-xl transition-all";
+            });
+            document.getElementById(`adminTab${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`sidebar${tabName}`);
+            if (activeBtn) activeBtn.className = "w-full flex items-center gap-3 px-4 py-3 bg-brand-50 text-brand-700 font-bold text-xs rounded-xl transition-all";
+        };
 
-            onSnapshot(collection(db, "users"), snap => {
-                const body = document.getElementById('users-table-body');
-                body.innerHTML = '';
-                snap.forEach(d => {
-                    const u = d.data();
-                    body.innerHTML += `<tr class="text-sm">
-                        <td class="p-4">${u.name || d.id}</td>
-                        <td class="p-4 font-bold text-accent">${u.balance || 0}</td>
-                        <td class="p-4"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.isBlocked ? 'text-red-500 bg-red-500/10' : 'text-green-500 bg-green-500/10'}">${u.isBlocked ? 'Blocked' : 'Active'}</span></td>
-                        <td class="p-4 flex gap-3">
-                            <button onclick="window.tBlock('${d.id}', ${u.isBlocked})" class="text-blue-400 text-xs">Block/Unblock</button>
-                            <button onclick="window.delUser('${d.id}')" class="text-red-500 text-xs">Delete</button>
-                        </td>
-                    </tr>`;
-                });
+        function initAdminDashboard() {
+            const usersRef = ref(db, 'users');
+            onValue(usersRef, (snapshot) => {
+                const data = snapshot.val() || {};
+                window.adminData.users = data;
+                renderAdminDashboard();
             });
 
-            onSnapshot(query(collection(db, "withdrawals"), where("status", "==", "pending")), snap => {
-                const body = document.getElementById('withdrawals-table-body');
-                body.innerHTML = snap.empty ? '<tr><td colspan="4" class="p-4 text-center">No requests</td></tr>' : '';
-                snap.forEach(d => {
-                    const w = d.data();
-                    body.innerHTML += `<tr class="text-xs">
-                        <td class="p-4">${w.userName || w.userId}</td>
-                        <td class="p-4 font-bold text-accent">${w.amount}</td>
-                        <td class="p-4"><span class="text-blue-400 font-bold">${w.method}</span><br>${w.paymentDetail || ''}</td>
-                        <td class="p-4 flex gap-2">
-                            <button onclick="window.pWith('${d.id}', 'approved')" class="bg-green-500 text-white px-2 py-1 rounded">✔</button>
-                            <button onclick="window.pWith('${d.id}', 'rejected', '${w.userId}', ${w.amount})" class="bg-red-500 text-white px-2 py-1 rounded">✖</button>
-                        </td>
-                    </tr>`;
-                });
+            const savedAddrRef = ref(db, 'adminSavedAddresses');
+            onValue(savedAddrRef, (snapshot) => {
+                const data = snapshot.val() || {};
+                window.adminData.savedAddresses = Object.keys(data).map(k => ({ id: k, address: data[k] }));
+                renderSavedAddresses();
+                renderAdminDashboard();
             });
 
-            // সেটিংস ডেটা রিয়েল টাইম লোড
-            getDoc(doc(db, "config", "main")).then(s => {
-                if(s.exists()){
-                    const d = s.data();
-                    document.getElementById('min-withdrawal').value = d.minWithdrawal || 0;
-                    document.getElementById('daily-ad-limit').value = d.dailyAdLimit || 0;
-                    document.getElementById('payment-methods').value = (d.paymentMethods || []).join(', ');
-                }
+            const tasksRef = ref(db, 'globalClaimedPackages');
+            onValue(tasksRef, (snapshot) => {
+                const data = snapshot.val() || {};
+                window.adminData.publishedTasks = data;
+                renderPublishedTasks();
+                renderAdminDashboard();
+            });
+
+            const lockedRef = ref(db, 'adminLockedClaimOrders');
+            onValue(lockedRef, (snapshot) => {
+                window.adminData.lockedClaimOrders = snapshot.val() || {};
+                renderAdminDashboard();
             });
         }
 
-        window.tBlock = async (id, s) => { if(confirm("Confirm?")) await updateDoc(doc(db, "users", id), {isBlocked: !s}); };
-        window.delUser = async (id) => { if(confirm("Delete?")) await deleteDoc(doc(db, "users", id)); };
-        window.pWith = async (id, s, uid, amt) => {
-            if(confirm(`Mark as ${s}?`)) {
-                if(s === 'rejected' && uid) {
-                    const r = doc(db, "users", uid);
-                    const sn = await getDoc(r);
-                    if(sn.exists()) await updateDoc(r, {balance: (sn.data().balance || 0) + amt});
+        window.toggleClaimOrderLock = async function(safeOrderKey) {
+            if (!ensureAdminAuthorized()) return;
+            const currentLock = Boolean(window.adminData.lockedClaimOrders[safeOrderKey]);
+            const nextLock = !currentLock;
+            window.adminData.lockedClaimOrders[safeOrderKey] = nextLock;
+            renderAdminDashboard();
+
+            try {
+                if (nextLock) {
+                    await set(ref(db, `adminLockedClaimOrders/${safeOrderKey}`), true);
+                } else {
+                    await remove(ref(db, `adminLockedClaimOrders/${safeOrderKey}`));
                 }
-                await updateDoc(doc(db, "withdrawals", id), {status: s});
+            } catch (err) {
+                console.warn("Lock sync note:", err);
             }
         };
 
-        // সেটিংস সেভ করার ফাংশন (সব ডেটা সহ)
-        document.getElementById('save-settings-btn').onclick = async () => {
-            const data = {
-                minWithdrawal: parseInt(document.getElementById('min-withdrawal').value),
-                dailyAdLimit: parseInt(document.getElementById('daily-ad-limit').value),
-                paymentMethods: document.getElementById('payment-methods').value.split(',').map(m => m.trim())
+        window.filterUserListByRefCode = function() {
+            renderAdminDashboard();
+        };
+
+        window.saveNewAddress = async function() {
+            if (!ensureAdminAuthorized()) return;
+            const input = document.getElementById('newSavedAddressInput');
+            const addr = input.value.trim();
+            if (!addr) {
+                alert("Please enter a valid BEP-20 address!");
+                return;
+            }
+
+            const newId = 'addr_' + Date.now();
+            await set(ref(db, `adminSavedAddresses/${newId}`), addr);
+            input.value = '';
+        };
+
+        window.deleteSavedAddress = async function(id) {
+            if (!ensureAdminAuthorized()) return;
+            await remove(ref(db, `adminSavedAddresses/${id}`));
+        };
+
+        window.deletePublishedTask = async function(taskKey) {
+            if (!ensureAdminAuthorized()) return;
+            if (!taskKey) return;
+            await remove(ref(db, `globalClaimedPackages/${taskKey}`));
+            alert("Task removed successfully!");
+        };
+
+        window.selectSavedAddress = function(addr) {
+            const input = document.getElementById('adminTaskAddress');
+            if (input) {
+                input.value = addr;
+                input.focus();
+            }
+        };
+
+        // ================= AUTOMATIC 18 UNIQUE TASKS BATCH GENERATOR =================
+        window.generateBatchAutoTasks = async function() {
+            if (!ensureAdminAuthorized()) return;
+
+            const minVal = parseFloat(document.getElementById('batchMinAmount').value);
+            const maxVal = parseFloat(document.getElementById('batchMaxAmount').value);
+
+            if (isNaN(minVal) || isNaN(maxVal) || minVal < 1 || maxVal <= minVal) {
+                alert("Please enter valid Minimum and Maximum range values!");
+                return;
+            }
+
+            const savedList = window.adminData.savedAddresses;
+            if (savedList.length < 9) {
+                alert(`You need at least 9 saved BEP-20 addresses (Tomal, Prem & Shahadat Tonkeeper Wallets 1-3). Currently you have ${savedList.length} saved.`);
+                return;
+            }
+
+            // Generate 18 strictly unique random decimal values
+            const amounts = [];
+            let attempts = 0;
+            const minDiff = Math.max(0.2, (maxVal - minVal) / 25);
+
+            while (amounts.length < 18 && attempts < 50000) {
+                let r = Math.random() * (maxVal - minVal) + minVal;
+                r = Math.round(r * 100) / 100;
+                
+                const isFarEnough = amounts.every(ex => Math.abs(ex - r) >= minDiff);
+                const isSameIntExists = amounts.some(ex => Math.floor(ex) === Math.floor(r));
+
+                if (!amounts.includes(r) && isFarEnough && (!isSameIntExists || (maxVal - minVal < 15))) {
+                    amounts.push(r);
+                }
+                attempts++;
+            }
+
+            if (amounts.length < 18) {
+                while (amounts.length < 18) {
+                    let r = Math.round((Math.random() * (maxVal - minVal) + minVal) * 100) / 100;
+                    if (!amounts.includes(r)) amounts.push(r);
+                }
+            }
+
+            // Map 9 wallets (Tomal W1-W3, Prem W1-W3, Shahadat W1-W3)
+            const people = [
+                { name: "Tomal", wallets: [savedList[0].address, savedList[1].address, savedList[2].address] },
+                { name: "Prem", wallets: [savedList[3].address, savedList[4].address, savedList[5].address] },
+                { name: "Shahadat", wallets: [savedList[6].address, savedList[7].address, savedList[8].address] }
+            ];
+
+            const updates = {};
+            let amtIdx = 0;
+            let summaryLines = [];
+
+            people.forEach((person, pIdx) => {
+                const isLastP = (pIdx === people.length - 1);
+                const pPrefix = isLastP ? "└── " : (pIdx === 0 ? "┌── " : "├── ");
+                summaryLines.push(`${pPrefix}${person.name}`);
+                
+                const tkPrefix = isLastP ? "    " : "│   ";
+                summaryLines.push(`${tkPrefix}└── Tonkeeper`);
+
+                person.wallets.forEach((addr, wIdx) => {
+                    const walletNum = wIdx + 1;
+                    const isLastW = (walletNum === 3);
+                    const wBranch = isLastW ? "└── " : "├── ";
+                    const wSpace = isLastW ? "    " : "│   ";
+
+                    const a1 = amounts[amtIdx++];
+                    const a2 = amounts[amtIdx++];
+
+                    summaryLines.push(`${tkPrefix}       ${wBranch}Wallet ${walletNum}`);
+                    summaryLines.push(`${tkPrefix}       ${wSpace}├── Amount 1: $${a1.toFixed(2)}`);
+                    summaryLines.push(`${tkPrefix}       ${wSpace}└── Amount 2: $${a2.toFixed(2)}`);
+                    if (!isLastW) summaryLines.push(`${tkPrefix}       │`);
+
+                    // Prepare DB payload for Amount 1 & Amount 2
+                    [a1, a2].forEach(amt => {
+                        const newKey = `pkg_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+                        const reward = parseFloat((amt * 0.03).toFixed(4));
+                        updates[`globalClaimedPackages/${newKey}`] = {
+                            status: 'Available',
+                            address: addr,
+                            amount: amt,
+                            reward: reward,
+                            rate: '3.00%',
+                            createdBy: ADMIN_UID,
+                            createdAt: Date.now()
+                        };
+                    });
+                });
+            });
+
+            // Push to Firebase Realtime DB
+            await update(ref(db), updates);
+
+            // Display Summary Text
+            const summaryText = summaryLines.join("\n");
+            document.getElementById('batchSummaryText').innerText = summaryText;
+            document.getElementById('batchSummaryWrapper').classList.remove('hidden');
+
+            alert("18 Unique Tasks successfully generated and published!");
+        };
+
+        function renderSavedAddresses() {
+            const list = window.adminData.savedAddresses;
+            document.getElementById('savedAddressCount').innerText = `${list.length} Saved`;
+            const container = document.getElementById('savedAddressesListContainer');
+
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-[10px] text-slate-400 text-center py-4 bg-slate-50 rounded-xl">No saved addresses yet. Add one above.</p>`;
+                return;
+            }
+
+            let html = '';
+            list.forEach((item, index) => {
+                const serialNo = index + 1;
+                html += `
+                    <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2">
+                        <span class="px-2 py-0.5 bg-slate-200 text-slate-800 font-mono font-black rounded-md text-[10px] shrink-0">#${serialNo}</span>
+                        <span class="font-mono text-[10px] text-slate-700 font-bold truncate flex-1">${item.address}</span>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="selectSavedAddress('${item.address}')" class="px-2 py-1 bg-brand-700 text-white font-bold rounded-lg text-[10px]">Use</button>
+                            <button onclick="deleteSavedAddress('${item.id}')" class="p-1 bg-rose-50 text-rose-600 rounded-lg hover:bg-rose-100">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function renderPublishedTasks() {
+            const tasks = window.adminData.publishedTasks;
+            const container = document.getElementById('publishedTasksContainer');
+            const keys = Object.keys(tasks);
+
+            let totalAdded = keys.length;
+            let availableCount = 0;
+            let submittedCount = 0;
+
+            keys.forEach(k => {
+                const t = tasks[k] || {};
+                const statusLower = String(t.status || '').toLowerCase();
+                if (statusLower === 'available') {
+                    availableCount++;
+                } else if (statusLower === 'submitted' || statusLower === 'claimed' || statusLower === 'completed' || statusLower === 'used') {
+                    submittedCount++;
+                } else {
+                    submittedCount++;
+                }
+            });
+
+            const totalEl = document.getElementById('taskCountTotal');
+            const availEl = document.getElementById('taskCountAvailable');
+            const subEl = document.getElementById('taskCountSubmitted');
+            if (totalEl) totalEl.innerText = totalAdded;
+            if (availEl) availEl.innerText = availableCount;
+            if (subEl) subEl.innerText = submittedCount;
+
+            if (keys.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6 bg-slate-50 rounded-2xl border border-slate-200">No active published tasks</p>`;
+                return;
+            }
+
+            let html = '';
+            keys.forEach((k, idx) => {
+                const t = tasks[k];
+                const serialNo = idx + 1;
+                const statusText = t.status || 'Unknown';
+                const statusColor = statusText === 'Available' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200';
+                
+                html += `
+                    <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="px-1.5 py-0.5 bg-slate-200 text-slate-800 font-mono font-black rounded text-[10px]">#${serialNo}</span>
+                                <span class="font-bold text-slate-800">${Number(t.amount || 0).toFixed(2)} USDT</span>
+                                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${statusColor}">${statusText}</span>
+                            </div>
+                            <p class="font-mono text-[10px] text-slate-500 truncate max-w-[280px]">Addr: ${t.address || 'N/A'}</p>
+                            <p class="text-[10px] text-slate-400">Reward: +${Number(t.reward || 0).toFixed(2)} USDT (${t.rate || '3.00%'})</p>
+                        </div>
+                        <button onclick="deletePublishedTask('${k}')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold rounded-xl border border-rose-200 transition-all flex items-center gap-1 self-end sm:self-auto">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Remove Task</span>
+                        </button>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+            lucide.createIcons();
+        }
+
+        function renderAdminDashboard() {
+            const users = window.adminData.users;
+            let userKeys = Object.keys(users);
+            
+            document.getElementById('statTotalUsers').innerText = userKeys.length;
+
+            // Map wallet address to owner (Tomal / Prem / Shahadat) and Wallet 1-3
+            const getWalletInfo = (addr, amount) => {
+                const savedList = window.adminData.savedAddresses || [];
+                let targetAddr = addr;
+
+                // If order address is not saved directly, cross-check from globalClaimedPackages using amount or pkgId
+                if (!targetAddr && amount) {
+                    const pubTasks = window.adminData.publishedTasks || {};
+                    const foundTaskKey = Object.keys(pubTasks).find(k => Math.abs(Number(pubTasks[k].amount) - Number(amount)) < 0.001);
+                    if (foundTaskKey) {
+                        targetAddr = pubTasks[foundTaskKey].address;
+                    }
+                }
+
+                if (!targetAddr) return "Custom Wallet Address";
+
+                const index = savedList.findIndex(item => item.address && item.address.toLowerCase() === String(targetAddr).trim().toLowerCase());
+                if (index === -1 || index > 8) return "Custom Wallet Address";
+
+                let person = "Unknown";
+                let walletNum = "";
+                if (index >= 0 && index <= 2) {
+                    person = "Tomal";
+                    walletNum = "Wallet " + (index + 1);
+                } else if (index >= 3 && index <= 5) {
+                    person = "Prem";
+                    walletNum = "Wallet " + (index - 2);
+                } else if (index >= 6 && index <= 8) {
+                    person = "Shahadat";
+                    walletNum = "Wallet " + (index - 5);
+                }
+                return `${person} — ${walletNum}`;
             };
-            await setDoc(doc(db, "config", "main"), data, {merge: true});
-            alert("Settings Updated Successfully!");
+
+            const searchQuery = (document.getElementById('userSearchInput')?.value || '').trim().toLowerCase();
+
+            if (searchQuery) {
+                userKeys.sort((a, b) => {
+                    const codeA = a.substring(0, 6).toLowerCase();
+                    const phoneA = (users[a].phone || '').toLowerCase();
+                    const codeB = b.substring(0, 6).toLowerCase();
+                    const phoneB = (users[b].phone || '').toLowerCase();
+
+                    const matchA = codeA.includes(searchQuery) || phoneA.includes(searchQuery);
+                    const matchB = codeB.includes(searchQuery) || phoneB.includes(searchQuery);
+
+                    if (matchA && !matchB) return -1;
+                    if (!matchA && matchB) return 1;
+                    return 0;
+                });
+            }
+
+            let totalEarn = 0;
+            let pendingClaimCount = 0;
+            let pendingEarnCount = 0;
+            let allClaimOrdersHtml = '';
+            let allEarnOrdersHtml = '';
+            let allUsersHtml = '';
+
+            userKeys.forEach(uid => {
+                const u = users[uid];
+                const phone = u.phone || 'N/A';
+                const balance = Number(u.balance || 0);
+                const blockedBalance = Number(u.blockedBalance || 0);
+                const availableBalance = Math.max(0, balance - blockedBalance);
+                const refCode = uid.substring(0, 6);
+
+                const earns = Array.isArray(u.earnRecords)
+                    ? u.earnRecords
+                    : (u.earnRecords && typeof u.earnRecords === 'object' ? Object.values(u.earnRecords) : (u.purchaseRecords || []));
+
+                earns.forEach(p => {
+                    if (!p) return;
+                    if (p.status === 'Success') totalEarn += Number(p.amount || 0);
+                    if (p.status === 'Processing') {
+                        pendingEarnCount++;
+                        const rewardVal = Number(p.reward || ((p.amount || 0) * 0.03));
+                        const orderAddr = p.address || p.walletAddress || p.toAddress || p.paymentAddress || '';
+                        const walletLabel = getWalletInfo(orderAddr, p.amount);
+
+                        allEarnOrdersHtml += `
+                            <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs shadow-sm">
+                                <div class="space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <p class="font-bold text-slate-800">User: ${phone}</p>
+                                        <span class="px-2 py-0.5 rounded-lg bg-brand-50 text-brand-700 border border-brand-200 font-extrabold text-[10px]">${walletLabel}</span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 font-mono">Order ID: ${p.id} | TxID: ${p.txId || 'N/A'}</p>
+                                    <p class="text-[10px] text-slate-500">Amount: <span class="font-black text-slate-800">${Number(p.amount || 0).toFixed(2)} USDT</span> | Reward: +${rewardVal.toFixed(2)} USDT</p>
+                                    ${orderAddr ? `<p class="text-[10px] text-slate-400 font-mono truncate max-w-[260px]">Addr: ${orderAddr}</p>` : ''}
+                                </div>
+                                <div class="flex gap-2 w-full sm:w-auto">
+                                    <button onclick="updateEarnStatus('${uid}', '${p.id}', 'Success', ${Number(p.amount || 0)}, ${rewardVal})" class="flex-1 sm:flex-none px-3 py-1.5 bg-emerald-600 text-white font-bold rounded-lg shadow">Approve</button>
+                                    <button onclick="updateEarnStatus('${uid}', '${p.id}', 'Fail', ${Number(p.amount || 0)}, ${rewardVal})" class="flex-1 sm:flex-none px-3 py-1.5 bg-rose-600 text-white font-bold rounded-lg shadow">Reject</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                const claims = Array.isArray(u.claimRecords)
+                    ? u.claimRecords
+                    : (u.claimRecords && typeof u.claimRecords === 'object' ? Object.values(u.claimRecords) : (u.collectionRecords || []));
+
+                claims.forEach((c, idx) => {
+                    if (!c) return;
+                    if (c.status === 'Processing') {
+                        pendingClaimCount++;
+                        const userWalletAddr = c.walletAddress || 'N/A';
+                        const safeOrderKey = `${uid}_${String(c.id || idx).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+                        const isLocked = Boolean(window.adminData.lockedClaimOrders && window.adminData.lockedClaimOrders[safeOrderKey]);
+
+                        const lockBtnClass = isLocked
+                            ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                            : 'bg-emerald-600 hover:bg-emerald-700 text-white';
+                        const lockBtnLabel = isLocked ? 'Lock' : 'Unlock';
+
+                        allClaimOrdersHtml += `
+                            <div class="bg-white p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 text-xs shadow-sm">
+                                <div class="space-y-1.5 flex-1">
+                                    <div class="flex justify-between items-center pr-2">
+                                        <p class="font-bold text-slate-800">User: ${phone}</p>
+                                        <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10px]">Pending Review</span>
+                                    </div>
+                                    <p class="text-[10px] text-slate-400 font-mono">Claim ID: ${c.id}</p>
+                                    <p class="text-[10px] text-brand-700 font-bold">Amount: ${Number(c.amount || 0).toFixed(2)} USDT</p>
+                                    
+                                    <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-lg border border-slate-200">
+                                        <span class="text-[10px] text-slate-500 font-semibold">Wallet:</span>
+                                        <span class="font-mono text-[10px] text-slate-800 font-bold truncate max-w-[200px]" id="walletAddr_${c.id}">${userWalletAddr}</span>
+                                        <button onclick="copyText(document.getElementById('walletAddr_${c.id}').innerText, 'Wallet Address Copied!')" class="p-1 bg-white border border-slate-200 rounded text-slate-600 hover:bg-slate-100">
+                                            <i data-lucide="copy" class="w-3 h-3"></i>
+                                        </button>
+                                    </div>
+
+                                    <input type="text" id="claimTxInput_${c.id}" placeholder="Enter Blockchain TxID" class="w-full sm:w-64 bg-slate-50 border border-slate-200 rounded-lg p-2 font-mono text-[11px] outline-none font-bold">
+                                </div>
+                                <div class="flex flex-wrap gap-2 w-full sm:w-auto self-end sm:self-center">
+                                    <button onclick="toggleClaimOrderLock('${safeOrderKey}')" class="flex-1 sm:flex-none px-3 py-2 ${lockBtnClass} font-bold rounded-lg shadow transition-all">${lockBtnLabel}</button>
+                                    <button onclick="updateClaimStatus('${uid}', '${c.id}', 'Success', ${Number(c.amount || 0)})" class="flex-1 sm:flex-none px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow">Approve Claim</button>
+                                    <button onclick="updateClaimStatus('${uid}', '${c.id}', 'Fail', ${Number(c.amount || 0)})" class="flex-1 sm:flex-none px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg shadow">Reject & Refund</button>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                const isMatchedBySearch = searchQuery && (refCode.toLowerCase().includes(searchQuery) || phone.toLowerCase().includes(searchQuery));
+
+                allUsersHtml += `
+                    <div class="bg-white p-4 rounded-2xl border ${isMatchedBySearch ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-200'} space-y-3 shadow-sm text-xs transition-all">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <p class="font-bold text-slate-900 text-sm">Phone: ${phone}</p>
+                                    <span class="px-2 py-0.5 bg-brand-50 text-brand-700 text-[10px] font-mono font-bold rounded-lg border border-brand-100">Ref Code: ${refCode}</span>
+                                </div>
+                                <p class="text-[10px] text-slate-500 mt-0.5">
+                                    UID: ${uid} | Balance: <span class="font-black text-brand-700">${balance.toFixed(2)} USDT</span> | 
+                                    Available: <span class="font-black text-emerald-700">${availableBalance.toFixed(2)} USDT</span> | 
+                                    Blocked: <span class="font-black text-amber-600">${blockedBalance.toFixed(2)} USDT</span>
+                                </p>
+                            </div>
+                            <button onclick="openUserDetailsModal('${uid}')" class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold rounded-xl border border-brand-200 transition-all flex items-center gap-1 text-xs self-end sm:self-auto">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                <span>View Details</span>
+                            </button>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="blockedInput_${uid}" step="0.01" value="${blockedBalance}" placeholder="Block Limit" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-bold outline-none">
+                                <button onclick="updateBlockedBalance('${uid}')" class="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg whitespace-nowrap">Set Block</button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="bonusInput_${uid}" step="0.01" placeholder="Bonus Amount" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-bold outline-none">
+                                <button onclick="addUserBonus('${uid}')" class="px-3 py-2 bg-brand-700 hover:bg-brand-800 text-white font-bold rounded-lg whitespace-nowrap">Add Bonus</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('statTotalEarn').innerText = totalEarn.toFixed(2);
+            document.getElementById('statPendingClaim').innerText = pendingClaimCount;
+            document.getElementById('statPendingEarn').innerText = pendingEarnCount;
+
+            document.getElementById('adminClaimOrdersContainer').innerHTML = allClaimOrdersHtml || '<p class="text-xs text-slate-400 text-center py-10 bg-white rounded-2xl border">No pending claim orders</p>';
+            document.getElementById('adminEarnOrdersContainer').innerHTML = allEarnOrdersHtml || '<p class="text-xs text-slate-400 text-center py-10 bg-white rounded-2xl border">No pending earn orders</p>';
+            document.getElementById('adminUsersListContainer').innerHTML = allUsersHtml || '<p class="text-xs text-slate-400 text-center py-10 bg-white rounded-2xl border">No registered users</p>';
+            
+            lucide.createIcons();
+        }
+
+        window.openUserDetailsModal = function(uid) {
+            const user = window.adminData.users[uid];
+            if (!user) return;
+
+            const phone = user.phone || 'N/A';
+            const shortCode = uid.substring(0, 6);
+
+            document.getElementById('modalUserPhone').innerText = `Phone: ${phone}`;
+            document.getElementById('modalUserUid').innerText = `UID: ${uid}`;
+            document.getElementById('modalUserRefCode').innerText = `Ref Code: ${shortCode}`;
+
+            const earns = Array.isArray(user.earnRecords)
+                ? user.earnRecords
+                : (user.earnRecords && typeof user.earnRecords === 'object' ? Object.values(user.earnRecords) : (user.purchaseRecords || []));
+            const claims = Array.isArray(user.claimRecords)
+                ? user.claimRecords
+                : (user.claimRecords && typeof user.claimRecords === 'object' ? Object.values(user.claimRecords) : (user.collectionRecords || []));
+
+            const successEarns = earns.filter(p => p && p.status === 'Success');
+            const successClaims = claims.filter(c => c && c.status === 'Success');
+
+            const totalTasksCount = successEarns.length;
+            const totalEarnVolume = successEarns.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+            const totalClaimVolume = successClaims.reduce((sum, c) => sum + Number(c.amount || 0), 0);
+
+            document.getElementById('modalTotalTasks').innerText = totalTasksCount;
+            document.getElementById('modalTotalEarn').innerText = `${totalEarnVolume.toFixed(2)} USDT`;
+            document.getElementById('modalTotalClaim').innerText = `${totalClaimVolume.toFixed(2)} USDT`;
+
+            const team = user.teamMembers || [];
+            document.getElementById('modalTotalReferrals').innerText = team.length;
+
+            const refsContainer = document.getElementById('modalReferralsContainer');
+            if (team.length === 0) {
+                refsContainer.innerHTML = `<p class="text-[11px] text-slate-400 bg-slate-50 p-3 rounded-xl text-center border border-slate-100">No referrals invited yet.</p>`;
+            } else {
+                let refHtml = '';
+                team.forEach(m => {
+                    let refUserTaskCount = 0;
+                    const foundUserKey = Object.keys(window.adminData.users).find(k => k.substring(0, 6) === m.id || (window.adminData.users[k].phone && window.adminData.users[k].phone === m.address));
+                    
+                    if (foundUserKey && window.adminData.users[foundUserKey]) {
+                        const refObj = window.adminData.users[foundUserKey];
+                        const refEarns = Array.isArray(refObj.earnRecords)
+                            ? refObj.earnRecords
+                            : (refObj.earnRecords && typeof refObj.earnRecords === 'object' ? Object.values(refObj.earnRecords) : (refObj.purchaseRecords || []));
+                        refUserTaskCount = refEarns.filter(p => p && p.status === 'Success').length;
+                    }
+
+                    refHtml += `
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 flex justify-between items-center text-xs">
+                            <div>
+                                <p class="font-bold text-slate-800">ID/Code: <span class="font-mono text-brand-700">${m.id}</span> (${m.level || 'Level 1'})</p>
+                                <p class="text-[10px] text-slate-400 font-mono mt-0.5">${m.address || 'Phone/Wallet N/A'}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="px-2 py-0.5 bg-brand-50 text-brand-700 text-[10px] font-bold rounded-md border border-brand-100 block mb-0.5">${refUserTaskCount} Tasks Done</span>
+                                <span class="text-[9px] text-slate-400">${m.date || 'N/A'}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                refsContainer.innerHTML = refHtml;
+            }
+
+            const ordersContainer = document.getElementById('modalOrdersContainer');
+            const allOrders = [
+                ...earns.filter(Boolean).map(p => ({ ...p, category: 'Earn Order' })),
+                ...claims.filter(Boolean).map(c => ({ ...c, category: 'Claim Order' }))
+            ].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            if (allOrders.length === 0) {
+                ordersContainer.innerHTML = `<p class="text-[11px] text-slate-400 bg-slate-50 p-3 rounded-xl text-center border border-slate-100">No order history found for this user.</p>`;
+            } else {
+                let orderHtml = '';
+                allOrders.forEach(o => {
+                    const isEarn = o.category === 'Earn Order';
+                    const statusClass = o.status === 'Success' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (o.status === 'Processing' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200');
+                    
+                    orderHtml += `
+                        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 flex justify-between items-center text-xs">
+                            <div class="space-y-0.5">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-1.5 py-0.5 ${isEarn ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'} text-[9px] font-black rounded uppercase">${o.category}</span>
+                                    <span class="font-mono text-[10px] text-slate-600 font-bold">${o.id}</span>
+                                </div>
+                                <p class="text-[10px] text-slate-400">${o.time || 'N/A'}</p>
+                            </div>
+                            <div class="text-right space-y-0.5">
+                                <p class="font-extrabold ${isEarn ? 'text-brand-700' : 'text-slate-800'} text-xs">${Number(o.amount || 0).toFixed(2)} USDT</p>
+                                <span class="px-2 py-0.5 text-[9px] font-bold border rounded-full ${statusClass} inline-block">${o.status}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                ordersContainer.innerHTML = orderHtml;
+            }
+
+            document.getElementById('userDetailsModal').classList.remove('hidden');
+            lucide.createIcons();
         };
 
-        document.getElementById('send-notification-btn').onclick = async () => {
-            const title = document.getElementById('notification-title').value;
-            const message = document.getElementById('notification-message').value;
-            if(title && message) {
-                await addDoc(collection(db, "notifications"), { title, message, createdAt: serverTimestamp() });
-                alert("Sent!");
+        window.closeUserDetailsModal = function() {
+            document.getElementById('userDetailsModal').classList.add('hidden');
+        };
+
+        window.generateManualTask = async function() {
+            if (!ensureAdminAuthorized()) return;
+            const addr = document.getElementById('adminTaskAddress').value.trim();
+            const amt = parseFloat(document.getElementById('adminTaskAmount').value);
+
+            if (!addr || isNaN(amt) || amt <= 0) {
+                alert("Please provide valid address and amount!");
+                return;
+            }
+
+            const newPkgId = Date.now();
+            const reward = parseFloat((amt * 0.03).toFixed(4));
+
+            await set(ref(db, `globalClaimedPackages/pkg_${newPkgId}`), {
+                status: 'Available',
+                address: addr,
+                amount: amt,
+                reward: reward,
+                rate: '3.00%',
+                createdBy: ADMIN_UID,
+                createdAt: Date.now()
+            });
+
+            alert("Task generated successfully and published to user apps!");
+            document.getElementById('adminTaskAddress').value = '';
+            document.getElementById('adminTaskAmount').value = '';
+        };
+
+        window.updateBlockedBalance = async function(uid) {
+            if (!ensureAdminAuthorized()) return;
+            const val = parseFloat(document.getElementById(`blockedInput_${uid}`).value);
+            if (isNaN(val) || val < 0) {
+                alert("Please enter a valid blocked balance amount!");
+                return;
+            }
+
+            const userRef = ref(db, 'users/' + uid);
+            await update(userRef, { blockedBalance: val });
+            alert(`User's Blocked / Secured Balance updated to ${val.toFixed(2)} USDT successfully!`);
+        };
+
+        window.updateClaimStatus = async function(uid, claimId, newStatus, claimAmount) {
+            if (!ensureAdminAuthorized()) return;
+            const txInput = document.getElementById(`claimTxInput_${claimId}`);
+            const txId = txInput ? txInput.value.trim() : '';
+
+            if (newStatus === 'Success' && !txId) {
+                alert("Please enter the blockchain transaction ID (TxID) before approving!");
+                return;
+            }
+
+            const userRef = ref(db, 'users/' + uid);
+            const snap = await get(userRef);
+            if (snap.exists()) {
+                const uData = snap.val();
+                let currentBalance = Number(uData.balance || 0);
+                const recs = Array.isArray(uData.claimRecords)
+                    ? uData.claimRecords
+                    : (uData.claimRecords && typeof uData.claimRecords === 'object' ? Object.values(uData.claimRecords) : []);
+
+                const targetClaim = recs.find(r => r && r.id === claimId);
+                if (!targetClaim) {
+                    alert("Claim order not found!");
+                    return;
+                }
+                if (targetClaim.status !== 'Processing') {
+                    alert(`This claim order is already marked as ${targetClaim.status}!`);
+                    return;
+                }
+                
+                let updatedRecs = recs.map(r => {
+                    if (r && r.id === claimId) {
+                        return { ...r, status: newStatus, txId: txId || r.txId };
+                    }
+                    return r;
+                });
+
+                let updatedHistory = Array.isArray(uData.balanceHistory)
+                    ? [...uData.balanceHistory]
+                    : (uData.balanceHistory && typeof uData.balanceHistory === 'object' ? Object.values(uData.balanceHistory) : []);
+
+                const amtNum = Number(claimAmount || targetClaim.amount || 0);
+                const expectedAmtStr = `-${amtNum.toFixed(2)} USDT`;
+
+                let matchedIndex = updatedHistory.findIndex(h =>
+                    h &&
+                    (h.orderId === claimId || h.claimId === claimId)
+                );
+
+                if (matchedIndex === -1 && targetClaim.time) {
+                    matchedIndex = updatedHistory.findIndex(h =>
+                        h &&
+                        h.title === 'Claim Order Submitted' &&
+                        h.status === 'Processing' &&
+                        h.time === targetClaim.time &&
+                        h.amount === expectedAmtStr
+                    );
+                }
+
+                if (matchedIndex === -1) {
+                    matchedIndex = updatedHistory.findIndex(h =>
+                        h &&
+                        h.title === 'Claim Order Submitted' &&
+                        h.status === 'Processing' &&
+                        h.amount === expectedAmtStr
+                    );
+                }
+
+                if (newStatus === 'Success') {
+                    if (matchedIndex !== -1) {
+                        updatedHistory[matchedIndex] = {
+                            ...updatedHistory[matchedIndex],
+                            status: 'Success'
+                        };
+                    }
+                } else if (newStatus === 'Fail') {
+                    currentBalance = parseFloat((currentBalance + amtNum).toFixed(4));
+                    if (matchedIndex !== -1) {
+                        updatedHistory[matchedIndex] = {
+                            ...updatedHistory[matchedIndex],
+                            status: 'Fail'
+                        };
+                    }
+                }
+
+                await update(userRef, {
+                    balance: currentBalance,
+                    claimRecords: updatedRecs,
+                    balanceHistory: updatedHistory
+                });
+
+                alert(`Claim order marked as ${newStatus === 'Success' ? 'Success' : 'Fail'}!`);
             }
         };
 
-        lucide.createIcons();
-    </script>
-</body>
-</html>ElementById('send-notification-btn').onclick = async () => {
-            const title = document.getElementById('notification-title').value;
-            const message = document.getElementById('notification-message').value;
-            if(!title || !message) return alert("Empty fields!");
-            await addDoc(collection(db, "notifications"), { title, message, createdAt: serverTimestamp() });
-            alert("Sent!");
+        window.updateEarnStatus = async function(uid, earnId, newStatus, earnAmount, rewardAmount) {
+            if (!ensureAdminAuthorized()) return;
+            const userRef = ref(db, 'users/' + uid);
+            const snap = await get(userRef);
+            if (!snap.exists()) return;
+
+            const uData = snap.val();
+            const earns = Array.isArray(uData.earnRecords)
+                ? uData.earnRecords
+                : (uData.earnRecords && typeof uData.earnRecords === 'object' ? Object.values(uData.earnRecords) : (uData.purchaseRecords || []));
+
+            const targetOrder = earns.find(r => r && r.id === earnId);
+            if (!targetOrder) {
+                alert("Order not found!");
+                return;
+            }
+            if (targetOrder.status !== 'Processing') {
+                alert(`This order has already been processed (${targetOrder.status})!`);
+                return;
+            }
+
+            const finalEarnAmount = Number(earnAmount || targetOrder.amount || 0);
+            const finalRewardAmount = Number(rewardAmount || targetOrder.reward || (finalEarnAmount * 0.03));
+
+            let currentBalance = Number(uData.balance || 0);
+            const updatedRecs = earns.map(r => r && r.id === earnId ? { ...r, status: newStatus } : r);
+
+            const exactTime = new Date().toLocaleString('en-US', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+            let updatedHistory = Array.isArray(uData.balanceHistory)
+                ? [...uData.balanceHistory]
+                : (uData.balanceHistory && typeof uData.balanceHistory === 'object' ? Object.values(uData.balanceHistory) : []);
+
+            if (newStatus === 'Success') {
+                const totalCredit = finalEarnAmount + finalRewardAmount;
+                currentBalance = parseFloat((currentBalance + totalCredit).toFixed(4));
+
+                updatedHistory = [
+                    {
+                        title: 'Earn Task Principal Return',
+                        amount: `+${finalEarnAmount.toFixed(2)} USDT`,
+                        status: 'Success',
+                        time: exactTime
+                    },
+                    {
+                        title: 'Earn Task Reward',
+                        amount: `+${finalRewardAmount.toFixed(2)} USDT`,
+                        status: 'Success',
+                        time: exactTime
+                    },
+                    ...updatedHistory
+                ];
+            }
+
+            await update(userRef, {
+                balance: currentBalance,
+                earnRecords: updatedRecs,
+                balanceHistory: updatedHistory
+            });
+
+            if (newStatus === 'Success') {
+                await distributeReferralCommissions(uid, finalEarnAmount);
+            }
+
+            alert(`Earn order marked as ${newStatus}!`);
         };
 
-        lucide.createIcons();
+        async function distributeReferralCommissions(earnerUid, earnAmount) {
+            if (!ensureAdminAuthorized()) return;
+            const allUsersSnap = await get(ref(db, 'users'));
+            if (!allUsersSnap.exists()) return;
+
+            const usersMap = allUsersSnap.val() || {};
+            let currentUid = earnerUid;
+
+            const rates = [0.004, 0.003, 0.002, 0.001];
+
+            for (let level = 0; level < 4; level++) {
+                const currentUserObj = usersMap[currentUid];
+                if (!currentUserObj || !currentUserObj.referredBy) break;
+
+                const uplineCode = String(currentUserObj.referredBy).trim();
+                const uplineUid = Object.keys(usersMap).find(k => k === uplineCode || k.substring(0, 6).toLowerCase() === uplineCode.toLowerCase());
+
+                if (!uplineUid || !usersMap[uplineUid]) break;
+
+                const uplineRef = ref(db, 'users/' + uplineUid);
+                const uplineData = usersMap[uplineUid];
+
+                const commissionRate = rates[level];
+                const commissionAmount = parseFloat((earnAmount * commissionRate).toFixed(4));
+
+                const uplineBalance = parseFloat((Number(uplineData.balance || 0) + commissionAmount).toFixed(4));
+                const uplineTotalCommission = parseFloat((Number(uplineData.totalCommissionEarnings || 0) + commissionAmount).toFixed(4));
+
+                const exactTime = new Date().toLocaleString('en-US', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+                const historyTitle = `Level ${level + 1} Earn Rebate`;
+                
+                let uplineHistory = Array.isArray(uplineData.balanceHistory)
+                    ? [...uplineData.balanceHistory]
+                    : (uplineData.balanceHistory && typeof uplineData.balanceHistory === 'object' ? Object.values(uplineData.balanceHistory) : []);
+
+                uplineHistory = [
+                    {
+                        title: historyTitle,
+                        amount: `+${commissionAmount.toFixed(2)} USDT`,
+                        status: 'Success',
+                        time: exactTime
+                    },
+                    ...uplineHistory
+                ];
+
+                await update(uplineRef, {
+                    balance: uplineBalance,
+                    totalCommissionEarnings: uplineTotalCommission,
+                    balanceHistory: uplineHistory
+                });
+
+                currentUid = uplineUid;
+            }
+        }
+
+        window.addUserBonus = async function(uid) {
+            if (!ensureAdminAuthorized()) return;
+            const inputVal = parseFloat(document.getElementById(`bonusInput_${uid}`).value);
+            if (!inputVal || inputVal <= 0) {
+                alert("Please enter a valid bonus amount!");
+                return;
+            }
+
+            const userRef = ref(db, 'users/' + uid);
+            const snap = await get(userRef);
+            if (snap.exists()) {
+                const uData = snap.val();
+                const currentBal = Number(uData.balance || 0);
+                const newBal = parseFloat((currentBal + inputVal).toFixed(4));
+
+                const exactTime = new Date().toLocaleString('en-US', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+                const historyItem = {
+                    title: 'System Credit',
+                    amount: `+${inputVal.toFixed(2)} USDT`,
+                    status: 'Success',
+                    time: exactTime
+                };
+                const updatedHistory = [historyItem, ...(uData.balanceHistory || [])];
+
+                await update(userRef, {
+                    balance: newBal,
+                    balanceHistory: updatedHistory
+                });
+
+                alert(`Successfully added ${inputVal.toFixed(2)} USDT bonus to user!`);
+                document.getElementById(`bonusInput_${uid}`).value = '';
+            }
+        };
+
+        window.copyText = function(text, msg) {
+            if (!text) return;
+            const fallbackCopy = () => {
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.setAttribute('readonly', '');
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+                document.body.appendChild(textarea);
+                textarea.select();
+                try {
+                    document.execCommand('copy');
+                    alert(msg);
+                } catch (err) {
+                    alert("Copy failed! Please copy manually.");
+                }
+                document.body.removeChild(textarea);
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert(msg);
+                }).catch(() => {
+                    fallbackCopy();
+                });
+            } else {
+                fallbackCopy();
+            }
+        };
     </script>
 </body>
 </html>
